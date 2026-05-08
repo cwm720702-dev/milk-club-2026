@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>鮮乳 x 養樂多 | 藍色清爽團購站</title>
+    <style>
+        :root { --primary-blue: #0056b3; --light-blue: #e3f2fd; }
+        body { font-family: sans-serif; background-color: var(--light-blue); margin: 0; text-align: center; }
+        nav { background: var(--primary-blue); color: white; padding: 1rem; font-weight: bold; font-size: 1.2rem; }
+        .container { max-width: 500px; margin: 20px auto; background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        input { width: 90%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 8px; }
+        .btn { width: 95%; background: var(--primary-blue); color: white; border: none; padding: 12px; border-radius: 8px; cursor: pointer; font-size: 1rem; }
+        .product-grid { display: flex; justify-content: space-around; margin-top: 20px; }
+        .card { background: #fff; border: 2px solid var(--primary-blue); border-radius: 10px; padding: 10px; width: 40%; }
+        #user-status { color: #fff; font-size: 0.9rem; margin-top: 5px; }
+    </style>
+</head>
+<body>
+
+<nav>
+    🥛 鮮乳與養樂多團購站
+    <div id="user-status">尚未登入</div>
+</nav>
+
+<div class="container" id="auth-box">
+    <h3>會員註冊 / 登入</h3>
+    <input type="email" id="email" placeholder="電子郵件 (Email)">
+    <input type="password" id="password" placeholder="密碼 (至少6位數)">
+    <button class="btn" onclick="handleSignUp()">立即註冊並訂購鮮乳</button>
+    <p style="font-size: 0.8rem; color: #666;">註冊後資料將同步至團購試算表</p>
+</div>
+
+<div class="container">
+    <h3>今日團購清單</h3>
+    <div class="product-grid">
+        <div class="card">
+            <h4>🥛 鮮乳</h4>
+            <p>團購價: $85</p>
+        </div>
+        <div class="card">
+            <h4>🥤 養樂多</h4>
+            <p>團購價: $80</p>
+        </div>
+    </div>
+</div>
+
+<!-- Firebase 核心邏輯 -->
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyBqFoOUTr2U7vHfsWkjVyt7i6VJPNem4Lss",
+        authDomain: "milk-yakult-group-buy.firebaseapp.com",
+        projectId: "milk-yakult-group-buy",
+        storageBucket: "milk-yakult-group-buy.firebasestorage.app",
+        messagingSenderId: "407624516874",
+        appId: "1:407624516874:web:b2412029dcca6fc982e6f3",
+        measurementId: "G-02L5NTZVJW"
+    };
+
+    // 初始化 Firebase
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth();
+
+    // 你的專屬試算表網址
+    const scriptURL = 'https://script.google.com/macros/s/AKfycby7iddAPQuv3W8JsWjf7ZBKKfu3eGc-dw3avzsJmpIoHtcJBP0AuvaKx-5dcNBCPgbe/exec';
+
+    // 註冊並同步資料函數
+    window.handleSignUp = () => {
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+
+        if (password.length < 6) {
+            alert("密碼至少需要 6 位數喔！");
+            return;
+        }
+
+        // 1. 先執行 Firebase 註冊
+        createUserWithEmailAndPassword(auth, email, password)
+            .then((userCredential) => {
+                const userEmail = userCredential.user.email;
+                
+                // 顯示註冊成功
+                alert("恭喜註冊成功！資料同步中...");
+                document.getElementById('user-status').innerText = "已登入：" + userEmail;
+                document.getElementById('auth-box').innerHTML = "<h3>歡迎加入團購！</h3><p>您的訂單已傳送至試算表。</p>";
+
+                // 2. 註冊成功後，自動將資料傳送到 Google 試算表
+                const orderData = {
+                    email: userEmail,
+                    product: "鮮乳",
+                    quantity: 1
+                };
+
+                fetch(scriptURL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    cache: 'no-cache',
+                    body: JSON.stringify(orderData)
+                })
+                .then(() => {
+                    console.log("資料已成功傳送到試算表！");
+                })
+                .catch(error => console.error('試算表連線錯誤：', error));
+            })
+            .catch((error) => {
+                alert("錯誤：" + error.message);
+            });
+    };
+</script>
+
+</body>
+</html>
