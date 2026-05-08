@@ -3,17 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>鮮乳 x 養樂多 | 藍色清爽團購站</title>
+    <title>鮮乳 x 養樂多 | 藍色清爽團購站 2.0</title>
     <style>
-        :root { --primary-blue: #0056b3; --light-blue: #e3f2fd; }
-        body { font-family: sans-serif; background-color: var(--light-blue); margin: 0; text-align: center; }
-        nav { background: var(--primary-blue); color: white; padding: 1rem; font-weight: bold; font-size: 1.2rem; }
-        .container { max-width: 500px; margin: 20px auto; background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
-        input { width: 90%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 8px; }
-        .btn { width: 95%; background: var(--primary-blue); color: white; border: none; padding: 12px; border-radius: 8px; cursor: pointer; font-size: 1rem; }
-        .product-grid { display: flex; justify-content: space-around; margin-top: 20px; }
-        .card { background: #fff; border: 2px solid var(--primary-blue); border-radius: 10px; padding: 10px; width: 40%; }
-        #user-status { color: #fff; font-size: 0.9rem; margin-top: 5px; }
+        :root { --primary-blue: #0056b3; --light-blue: #e3f2fd; --dark-blue: #003d82; }
+        body { font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif; background-color: var(--light-blue); margin: 0; text-align: center; color: #333; }
+        nav { background: var(--primary-blue); color: white; padding: 1.2rem; font-weight: bold; font-size: 1.4rem; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .container { max-width: 500px; margin: 25px auto; background: white; padding: 30px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); }
+        input { width: 90%; padding: 14px; margin: 12px 0; border: 1px solid #ddd; border-radius: 10px; font-size: 1rem; }
+        .btn { width: 95%; background: var(--primary-blue); color: white; border: none; padding: 15px; border-radius: 10px; cursor: pointer; font-size: 1.1rem; font-weight: bold; transition: background 0.3s; }
+        .btn:hover { background: var(--dark-blue); }
+        .product-grid { display: flex; justify-content: space-around; margin-top: 25px; gap: 15px; }
+        .card { background: #fff; border: 2px solid var(--primary-blue); border-radius: 15px; padding: 15px; width: 45%; transition: transform 0.2s; }
+        .card:hover { transform: translateY(-5px); }
+        #user-status { color: #d1e9ff; font-size: 0.9rem; margin-top: 8px; font-weight: normal; }
+        .loading { display: none; color: var(--primary-blue); margin-top: 10px; font-weight: bold; }
     </style>
 </head>
 <body>
@@ -24,32 +27,35 @@
 </nav>
 
 <div class="container" id="auth-box">
-    <h3>會員註冊 / 登入</h3>
-    <input type="email" id="email" placeholder="電子郵件 (Email)">
-    <input type="password" id="password" placeholder="密碼 (至少6位數)">
-    <button class="btn" onclick="handleSignUp()">立即註冊並訂購鮮乳</button>
-    <p style="font-size: 0.8rem; color: #666;">註冊後資料將同步至團購試算表</p>
+    <h2 style="color: var(--primary-blue); margin-top: 0;">會員註冊 / 下單</h2>
+    <input type="email" id="email" placeholder="輸入您的電子郵件 (Email)">
+    <input type="password" id="password" placeholder="設定密碼 (至少 6 位數)">
+    <button class="btn" id="submit-btn" onclick="handleSignUp()">立即註冊並預訂鮮乳</button>
+    <div id="loader" class="loading">正在處理中，請稍候...</div>
+    <p style="font-size: 0.85rem; color: #888; margin-top: 15px;">※ 註冊後，系統將自動同步您的訂單至 Google 試算表</p>
 </div>
 
 <div class="container">
-    <h3>今日團購清單</h3>
+    <h3 style="margin-top: 0;">🌟 今日團購清單</h3>
     <div class="product-grid">
         <div class="card">
-            <h4>🥛 鮮乳</h4>
-            <p>團購價: $85</p>
+            <span style="font-size: 2rem;">🥛</span>
+            <h4>鮮乳</h4>
+            <p style="color: var(--primary-blue); font-weight: bold;">團購價: $85</p>
         </div>
         <div class="card">
-            <h4>🥤 養樂多</h4>
-            <p>團購價: $80</p>
+            <span style="font-size: 2rem;">🥤</span>
+            <h4>養樂多</h4>
+            <p style="color: var(--primary-blue); font-weight: bold;">團購價: $80</p>
         </div>
     </div>
 </div>
 
-<!-- Firebase 核心邏輯 -->
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
     import { getAuth, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
+    // 1. Firebase 配置 (請確保您的 API Key 已在 Firebase 設定中授權給此網域)
     const firebaseConfig = {
         apiKey: "AIzaSyBqFoOUTr2U7vHfsWkjVyt7i6VJPNem4Lss",
         authDomain: "milk-yakult-group-buy.firebaseapp.com",
@@ -60,54 +66,68 @@
         measurementId: "G-02L5NTZVJW"
     };
 
-    // 初始化 Firebase
     const app = initializeApp(firebaseConfig);
     const auth = getAuth();
 
-    // 你的專屬試算表網址
+    // 2. Google 試算表 Web App 網址
     const scriptURL = 'https://script.google.com/macros/s/AKfycby7iddAPQuv3W8JsWjf7ZBKKfu3eGc-dw3avzsJmpIoHtcJBP0AuvaKx-5dcNBCPgbe/exec';
 
-    // 註冊並同步資料函數
-    window.handleSignUp = () => {
+    window.handleSignUp = async () => {
         const email = document.getElementById('email').value;
         const password = document.getElementById('password').value;
+        const btn = document.getElementById('submit-btn');
+        const loader = document.getElementById('loader');
 
-        if (password.length < 6) {
-            alert("密碼至少需要 6 位數喔！");
+        if (!email || password.length < 6) {
+            alert("請輸入正確的 Email，且密碼至少需要 6 位數！");
             return;
         }
 
-        // 1. 先執行 Firebase 註冊
-        createUserWithEmailAndPassword(auth, email, password)
-            .then((userCredential) => {
-                const userEmail = userCredential.user.email;
-                
-                // 顯示註冊成功
-                alert("恭喜註冊成功！資料同步中...");
-                document.getElementById('user-status').innerText = "已登入：" + userEmail;
-                document.getElementById('auth-box').innerHTML = "<h3>歡迎加入團購！</h3><p>您的訂單已傳送至試算表。</p>";
+        // 顯示載入狀態
+        btn.style.display = 'none';
+        loader.style.display = 'block';
 
-                // 2. 註冊成功後，自動將資料傳送到 Google 試算表
-                const orderData = {
-                    email: userEmail,
-                    product: "鮮乳",
-                    quantity: 1
-                };
+        try {
+            // A. Firebase 註冊
+            const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+            const userEmail = userCredential.user.email;
 
-                fetch(scriptURL, {
-                    method: 'POST',
-                    mode: 'no-cors',
-                    cache: 'no-cache',
-                    body: JSON.stringify(orderData)
-                })
-                .then(() => {
-                    console.log("資料已成功傳送到試算表！");
-                })
-                .catch(error => console.error('試算表連線錯誤：', error));
-            })
-            .catch((error) => {
-                alert("錯誤：" + error.message);
+            // B. 同步至 Google 試算表
+            const orderData = {
+                email: userEmail,
+                product: "鮮乳", // 預設商品
+                quantity: 1
+            };
+
+            await fetch(scriptURL, {
+                method: 'POST',
+                mode: 'no-cors',
+                cache: 'no-cache',
+                body: JSON.stringify(orderData)
             });
+
+            // C. 成功後的介面更新
+            alert("✨ 恭喜註冊成功！訂單已同步至試算表。");
+            document.getElementById('user-status').innerText = "✅ 已登入：" + userEmail;
+            document.getElementById('auth-box').innerHTML = `
+                <div style="color: #28a745; padding: 20px;">
+                    <h3>🎉 歡迎加入團購！</h3>
+                    <p>您的預訂資料已成功送出。</p>
+                    <button class="btn" onclick="location.reload()">回首頁</button>
+                </div>
+            `;
+
+        } catch (error) {
+            console.error(error);
+            // 處理常見錯誤
+            let errorMsg = "發生錯誤：" + error.message;
+            if (error.code === 'auth/email-already-in-use') errorMsg = "這個 Email 已經註冊過囉！";
+            if (error.code === 'auth/invalid-api-key') errorMsg = "Firebase API 金鑰無效，請確認是否已授權新網域。";
+            
+            alert(errorMsg);
+            btn.style.display = 'block';
+            loader.style.display = 'none';
+        }
     };
 </script>
 
